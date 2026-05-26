@@ -2,15 +2,32 @@
 
 import { useState } from "react";
 
+type Language = "en" | "ar" | "fr" | "es";
+
+const LANGUAGES = [
+  { code: "en" as Language, label: "English", premium: false },
+  { code: "ar" as Language, label: "العربية (Arabic)", premium: true },
+  { code: "fr" as Language, label: "Français", premium: true },
+  { code: "es" as Language, label: "Español", premium: true },
+];
+
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [story, setStory] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [language, setLanguage] = useState<Language>("en");
+  const [isPremium] = useState(false); // TODO: Connect to actual premium status
 
   const generateStory = async () => {
     if (!prompt.trim()) {
       setError("Please enter a prompt");
+      return;
+    }
+
+    const selectedLang = LANGUAGES.find((l) => l.code === language);
+    if (selectedLang?.premium && !isPremium) {
+      setError("Premium subscription required for non-English stories");
       return;
     }
 
@@ -22,11 +39,12 @@ export default function Home() {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt, language }),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to generate story");
+        const data = await response.json();
+        throw new Error(data.error || "Failed to generate story");
       }
 
       const data = await response.json();
@@ -51,10 +69,36 @@ export default function Home() {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 space-y-4">
           <div>
             <label
+              htmlFor="language"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2"
+            >
+              Story Language
+            </label>
+            <select
+              id="language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}
+              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            >
+              {LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label} {lang.premium && !isPremium ? "🔒 Premium" : ""}
+                </option>
+              ))}
+            </select>
+            {LANGUAGES.find((l) => l.code === language)?.premium && !isPremium && (
+              <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
+                ⭐ Premium subscription required for this language
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
               htmlFor="prompt"
               className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2"
             >
-              Story Prompt (English)
+              Story Prompt
             </label>
             <textarea
               id="prompt"
