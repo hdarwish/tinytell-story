@@ -17,7 +17,27 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [language, setLanguage] = useState<Language>("en");
-  const [isPremium] = useState(false); // TODO: Connect to actual premium status
+  // Check premium status from URL query param or localStorage (for demo/testing)
+  // In production, this would be replaced with actual auth session check
+  const [isPremium] = useState(() => {
+    if (typeof window === "undefined") return false;
+
+    const params = new URLSearchParams(window.location.search);
+    const premiumParam = params.get("premium");
+
+    // Handle URL param and persist to localStorage
+    if (premiumParam === "true") {
+      localStorage.setItem("demo_premium", "true");
+      return true;
+    } else if (premiumParam === "false") {
+      localStorage.removeItem("demo_premium");
+      return false;
+    }
+
+    // Fall back to localStorage if no URL param
+    const stored = localStorage.getItem("demo_premium");
+    return stored === "true";
+  });
 
   const generateStory = async () => {
     if (!prompt.trim()) {
@@ -38,7 +58,10 @@ export default function Home() {
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-premium-user": String(isPremium),
+        },
         body: JSON.stringify({ prompt, language }),
       });
 

@@ -23,8 +23,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Get actual premium status from session/auth
-    const isPremium = false;
+    // Check premium status from header (for testing) or environment variable
+    // In production, this would be replaced with actual session/auth check
+    const premiumHeader = request.headers.get("x-premium-user");
+    const isPremium = premiumHeader === "true" || process.env.DEMO_PREMIUM === "true";
 
     if (PREMIUM_LANGUAGES.includes(language as Language) && !isPremium) {
       return NextResponse.json(
